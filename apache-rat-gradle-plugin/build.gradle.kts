@@ -27,7 +27,7 @@ import org.jetbrains.gradle.ext.settings
 plugins {
   idea
   eclipse
-  id("com.diffplug.spotless") version "8.0.0"
+  id("com.diffplug.spotless") version "8.12.0"
   id("org.jetbrains.gradle.plugin.idea-ext") version "1.3"
 
   `java-gradle-plugin`
@@ -55,10 +55,23 @@ fun pomDependency(pomDependencies: Node, groupId: String, artifactId: String): N
       xmlFirstChild(dependency, "artifactId").text() == artifactId
     }
 
+/** Replace a `${property}` reference with the value from the root-pom's `<properties>`. */
+fun resolveRootPomProperty(value: String): String =
+  if (value.startsWith("\${") && value.endsWith("}"))
+    xmlFirstChild(
+        xmlFirstChild(rootPom, "properties"),
+        value.removeSurrounding("\${", "}"),
+      )
+      .text()
+  else value
+
 /** Get the managed dependency version from the root-pom by groupId and artifactId. */
 fun rootPomDependencyVersion(groupId: String, artifactId: String): String =
   if (groupId == project.group.toString()) project.version.toString()
-  else xmlFirstChild(pomDependency(rootPomDependencies, groupId, artifactId), "version").text()
+  else
+    resolveRootPomProperty(
+      xmlFirstChild(pomDependency(rootPomDependencies, groupId, artifactId), "version").text(),
+    )
 
 /** Get the managed dependency as a GAV string from the root-pom by groupId and artifactId. */
 fun rootPomDependency(groupId: String, artifactId: String): String =
@@ -129,12 +142,12 @@ val generateGradleOptionsSource by
     inputs.file("../apache-rat-tools/src/main/resources/GradleTaskBase.tpl")
     outputs.cacheIf { true }
     outputs.dir(generatedOptionsDir)
-    actions.addFirst { generatedOptionsDir.get().asFile.deleteRecursively() }
+    doFirst { generatedOptionsDir.get().asFile.deleteRecursively() }
   }
 
 tasks.named<JavaCompile>("compileJava") { dependsOn(generateGradleOptionsSource) }
 
-tasks.withType(JavaCompile::class.java).configureEach { options.release = 21 }
+tasks.withType(JavaCompile::class.java).configureEach { options.release = 17 }
 
 tasks.named<Jar>("sourcesJar") { dependsOn(generateGradleOptionsSource) }
 
@@ -216,9 +229,12 @@ if (System.getProperty("idea.sync.active").toBoolean()) {
 // Code style/formatting
 
 spotless {
+  // No google-java-format version runs on both JDK 17 and JDK 25.
+  isEnforceCheck = !JavaVersion.current().isCompatibleWith(JavaVersion.VERSION_25)
   java {
     target("src/*/java/**/*.java")
-    googleJavaFormat()
+    // Fixed version, because the default depends on the JDK and the versions format differently.
+    googleJavaFormat("1.28.0")
     importOrder("java", "javax", "org").apply {
       forbidWildcardImports()
       semanticSort()

@@ -20,10 +20,10 @@ package org.apache.rat.gradle.internal;
 
 import java.io.ByteArrayOutputStream;
 import java.io.OutputStreamWriter;
-import java.io.StringWriter;
 import java.io.Writer;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.Collection;
 import java.util.Comparator;
 import java.util.List;
@@ -34,6 +34,7 @@ import org.apache.rat.ReportConfiguration;
 import org.apache.rat.Reporter;
 import org.apache.rat.commandline.Arg;
 import org.apache.rat.commandline.StyleSheets;
+import org.apache.rat.config.results.ClaimValidator;
 import org.apache.rat.document.DocumentName;
 import org.apache.rat.document.FileDocument;
 import org.apache.rat.gradle.RatTask;
@@ -43,6 +44,7 @@ import org.apache.rat.report.claim.ClaimStatistic;
 import org.apache.rat.utils.DefaultLog;
 import org.apache.rat.walker.DirectoryWalker;
 import org.gradle.api.GradleException;
+import org.gradle.api.file.RegularFileProperty;
 import org.gradle.workers.WorkAction;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -69,27 +71,24 @@ public abstract class RatWorkAction implements WorkAction<RatWorkParameters> {
 
     logLicenses(config.getLicenses(LicenseSetFactory.LicenseFilter.ALL));
     try {
-      Reporter reporter = new Reporter(config);
+      Reporter.Output output = new Reporter(config).execute();
 
-      config.setStyleSheet(RatTask.class.getResource("/org/apache/rat/plain-rat.xsl"));
-      config.setOut(getParameters().getRatTxtFile().get().getAsFile());
-      reporter.output();
+      writeReport(output, StyleSheets.PLAIN, getParameters().getRatTxtFile());
+      writeReport(output, StyleSheets.XHTML5, getParameters().getRatHtmlFile());
+      writeReport(output, StyleSheets.XML, getParameters().getRatXmlFile());
 
-      config.setStyleSheet(RatTask.class.getResource("/org/apache/rat/html.xsl"));
-      config.setOut(getParameters().getRatHtmlFile().get().getAsFile());
-      reporter.output();
-
-      config.setStyleSheet(RatTask.class.getResource("/org/apache/rat/xml.xsl"));
-      config.setOut(getParameters().getRatXmlFile().get().getAsFile());
-      reporter.output();
-
-      StringWriter summaryWriter = new StringWriter();
-      reporter.writeSummary(summaryWriter);
-
-      check(reporter, config);
+      check(output);
     } catch (Exception e) {
       throw new GradleException(e.getMessage(), e);
     }
+  }
+
+  private static void writeReport(
+      final Reporter.Output output, final StyleSheets styleSheet, final RegularFileProperty file)
+      throws Exception {
+    Path path = file.get().getAsFile().toPath();
+    Files.createDirectories(path.getParent());
+    output.format(styleSheet.getStyleSheet().ioSupplier(), () -> Files.newOutputStream(path));
   }
 
   private void deleteFiles() {
@@ -122,19 +121,18 @@ public abstract class RatWorkAction implements WorkAction<RatWorkParameters> {
     }
   }
 
-  protected void check(final Reporter reporter, final ReportConfiguration config) throws Exception {
-    ClaimStatistic statistics = reporter.getClaimsStatistic();
-    reporter.writeSummary(DefaultLog.getInstance().asWriter());
-    if (config.getClaimValidator().hasErrors()) {
-      config.getClaimValidator().logIssues(statistics);
-      if (!config
-          .getClaimValidator()
-          .isValid(
-              ClaimStatistic.Counter.UNAPPROVED,
-              statistics.getCounter(ClaimStatistic.Counter.UNAPPROVED))) {
+  protected void check(final Reporter.Output output) throws Exception {
+    ClaimStatistic statistics = output.getStatistic();
+    ClaimValidator validator = output.getConfiguration().getClaimValidator();
+    output.writeSummary(DefaultLog.getInstance().asWriter());
+    if (validator.hasErrors()) {
+      validator.logIssues(statistics);
+      if (!validator.isValid(
+          ClaimStatistic.Counter.UNAPPROVED,
+          statistics.getCounter(ClaimStatistic.Counter.UNAPPROVED))) {
         try {
           ByteArrayOutputStream buffer = new ByteArrayOutputStream();
-          reporter.output(StyleSheets.UNAPPROVED_LICENSES.getStyleSheet(), () -> buffer);
+          output.format(StyleSheets.UNAPPROVED_LICENSES.getStyleSheet().ioSupplier(), () -> buffer);
           LOGGER.error(buffer.toString(StandardCharsets.UTF_8));
         } catch (Exception e) {
           LOGGER.error("Unable to print the files with unapproved licenses to the console.", e);
@@ -144,7 +142,7 @@ public abstract class RatWorkAction implements WorkAction<RatWorkParameters> {
       String msg =
           String.format(
               "Counter(s) %s exceeded minimum or maximum values.\nSee RAT reports:\n- '%s'\n- '%s'\n- '%s'",
-              String.join(", ", config.getClaimValidator().listIssues(statistics)),
+              String.join(", ", validator.listIssues(statistics)),
               getParameters().getRatHtmlFile().get().getAsFile().toURI(),
               getParameters().getRatTxtFile().get().getAsFile().toURI(),
               getParameters().getRatXmlFile().get().getAsFile().toURI());
@@ -182,7 +180,8 @@ public abstract class RatWorkAction implements WorkAction<RatWorkParameters> {
 
       if (helpLicenses) {
         Writer w = new OutputStreamWriter(System.out);
-        new org.apache.rat.help.Licenses(config, w).printHelp();
+        new org.apache.rat.help.Licenses(OptionCollection.BASE_OPTION_COLLECTION, config, w)
+            .printHelp();
       }
       return config;
     } catch (Exception e) {

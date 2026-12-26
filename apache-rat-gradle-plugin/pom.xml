@@ -20,7 +20,7 @@
   <parent>
     <groupId>org.apache.rat</groupId>
     <artifactId>apache-rat-project</artifactId>
-    <version>1.0.0-SNAPSHOT</version>
+    <version>0.19-SNAPSHOT</version>
   </parent>
   <!--
     For Gradle to be able to locate the Maven artifact containing the plugin:
@@ -51,6 +51,8 @@
           <artifactId>apache-rat-plugin</artifactId>
           <configuration>
             <inputExcludes>
+              <exclude>.gradle/**</exclude>
+              <exclude>.idea/**</exclude>
               <exclude>build/**</exclude>
               <exclude>gradle/wrapper/gradle-wrapper.jar</exclude>
               <exclude>gradle/wrapper/gradle-wrapper*.sha256</exclude>

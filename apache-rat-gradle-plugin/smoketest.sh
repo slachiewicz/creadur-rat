@@ -24,7 +24,7 @@ set -e
 
 cd "${0%/*}"
 
-temp_dir="$(mktemp --tmpdir --directory)"
+temp_dir="$(mktemp -d)"
 function purge_temp_dir {
   echo "Purging ${temp_dir}..."
   rm -rf "${temp_dir}"

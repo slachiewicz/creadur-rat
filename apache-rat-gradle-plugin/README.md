@@ -70,7 +70,7 @@ IntelliJ asks you to "link" the Gradle project when you open the `build.gradle.k
    `build.gradle.kts`:
    ```kotlin
    plugins {
-     id("org.apache.rat") version "1.0.0-SNAPSHOT"
+     id("org.apache.rat") version "0.19-SNAPSHOT"
    }
    ``` 
 3. Or include the plugin as an included Gradle build:

@@ -24,9 +24,8 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
-import java.util.List;
+import java.nio.file.Files;
 import java.util.Map;
-import java.util.function.Supplier;
 
 import org.apache.commons.cli.Option;
 import org.apache.commons.io.IOUtils;
@@ -35,6 +34,7 @@ import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.text.StringEscapeUtils;
 import org.apache.rat.OptionCollection;
 import org.apache.rat.documentation.options.GradleOption;
+import org.apache.rat.documentation.options.GradleOptionCollection;
 import org.apache.rat.utils.CasedString;
 import org.apache.rat.utils.CasedString.StringCase;
 
@@ -73,7 +73,7 @@ public final class GradleGenerator {
         String packageName = args[0];
         String className = args[1];
         String destDir = args[2];
-        List<GradleOption> options = GradleOption.getGradleOptions();
+        GradleOptionCollection options = new GradleOptionCollection();
         String pkgName = String.join(File.separator, new CasedString(StringCase.DOT, packageName).getSegments());
         File packageDir = new File(new File(destDir), pkgName);
         generateFile("/GradleOptions.tpl", packageDir, className, className, options, packageName, false);
@@ -82,28 +82,28 @@ public final class GradleGenerator {
     }
 
     private static void generateFile(final String templateResource, final File packageDir, final String className, final String baseName,
-                                     final List<GradleOption> options, final String packageName, final boolean isInternal) throws IOException {
+                                     final GradleOptionCollection options, final String packageName, final boolean isInternal) throws IOException {
         File dir = isInternal ? new File(packageDir, "internal") : packageDir;
         File file = new File(dir, className + ".java");
         System.out.println("Creating " + file);
-        file.getParentFile().mkdirs();
+        Files.createDirectories(dir.toPath());
         try (InputStream template = GradleGenerator.class.getResourceAsStream(templateResource);
-             FileWriter writer = new FileWriter(file)) {
+             FileWriter writer = new FileWriter(file, StandardCharsets.UTF_8)) {
             if (template == null) {
-                throw new RuntimeException("Template /Gradle.tpl not found");
+                throw new RuntimeException(format("Template %s not found", templateResource));
             }
             LineIterator iter = IOUtils.lineIterator(new InputStreamReader(template, StandardCharsets.UTF_8));
             while (iter.hasNext()) {
                 String line = iter.next();
                 switch (line.trim()) {
                     case "${static}":
-                        for (Map.Entry<String, String> entry : GradleOption.getRenameMap().entrySet()) {
+                        for (Map.Entry<String, String> entry : GradleOptionCollection.getRenameMap().entrySet()) {
                             writer.append(format("        xlateName.put(\"%s\", \"%s\");%n", entry.getKey(), entry.getValue()));
                         }
-                        for (Option option : GradleOption.getFilteredOptions()) {
+                        for (Option option : options.getUnsupportedOptions().getOptions()) {
                             writer.append(format("        unsupportedArgs.add(\"%s\");%n", argsKey(option)));
                         }
-                        for (GradleOption option : options) {
+                        for (GradleOption option : options.getOptionMap().values()) {
                             if (option.isDeprecated()) {
                                 writer.append(format("        deprecatedArgs.put(\"%s\", \"%s\");%n", argsKey(option.getOption()),
                                         format("Use of deprecated option '%s'. %s", option.getName(), option.getDeprecated())));
@@ -168,9 +168,8 @@ public final class GradleGenerator {
             throw new IllegalStateException(format("First sentence of description for %s must end with a '.'", option.getName()));
         }
         if (option.hasArg() && option.getArgName() != null) {
-            Supplier<String> sup = OptionCollection.getArgumentTypes().get(option.getArgName());
-            if (sup == null) {
-                throw new IllegalStateException(format("Argument type %s must be in OptionCollection.ARGUMENT_TYPES", option.getArgName()));
+            if (OptionCollection.ArgumentType.forDisplayName(option.getArgName()).isEmpty()) {
+                throw new IllegalStateException(format("Argument type %s must be in OptionCollection.ArgumentType", option.getArgName()));
             }
             desc = format("%s Argument%s should be %s%s. (See Argument Types for clarification)", desc, option.hasArgs() ? "s" : "",
                     option.hasArgs() ? "" : "a ", option.getArgName());
@@ -183,10 +182,10 @@ public final class GradleGenerator {
         return sb.append(format("     */%n")).toString();
     }
 
-    private static void writeApplyConventions(final FileWriter writer, final List<GradleOption> options, final String baseName) throws IOException {
+    private static void writeApplyConventions(final FileWriter writer, final GradleOptionCollection options, final String baseName) throws IOException {
         writer.append(format("    default void applyConventions(%1$s from) {", baseName))
                 .append(System.lineSeparator());
-        for (GradleOption option : options) {
+        for (GradleOption option : options.getOptionMap().values()) {
             writer.append(format("        %1$s().convention(from.%1$s());", option.getPropertyFunctionName()))
                     .append(System.lineSeparator());
         }
@@ -194,22 +193,22 @@ public final class GradleGenerator {
                 .append(System.lineSeparator());
     }
 
-    private static void writeConverterMethodBody(final FileWriter writer, final List<GradleOption> options) throws IOException {
-        for (GradleOption option : options) {
+    private static void writeConverterMethodBody(final FileWriter writer, final GradleOptionCollection options) throws IOException {
+        for (GradleOption option : options.getOptionMap().values()) {
             writer.append(option.getConverterBody("            "))
                     .append(System.lineSeparator());
         }
     }
 
-    private static void writeProperties(final FileWriter writer, final List<GradleOption> options) throws IOException {
-        for (GradleOption option : options) {
+    private static void writeProperties(final FileWriter writer, final GradleOptionCollection options) throws IOException {
+        for (GradleOption option : options.getOptionMap().values()) {
             writer.append(getComment(option))
                     .append(option.getMethodSignature("    ")).append(";").append(System.lineSeparator());
         }
     }
 
-    private static void writeTaskBaseBody(final FileWriter writer, final List<GradleOption> options) throws IOException {
-        for (GradleOption option : options) {
+    private static void writeTaskBaseBody(final FileWriter writer, final GradleOptionCollection options) throws IOException {
+        for (GradleOption option : options.getOptionMap().values()) {
             writer.append(option.getTaskBaseOverride("    "))
                     .append(System.lineSeparator());
         }

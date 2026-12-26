@@ -30,7 +30,7 @@ if (!JavaVersion.current().isCompatibleWith(JavaVersion.VERSION_17)) {
         The Apache Creadur RAT Gradle Plugin build requires Java 17.
         Detected Java version: ${JavaVersion.current()}
 
-        """
+        """,
   )
 }
 
