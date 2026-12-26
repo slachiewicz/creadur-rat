@@ -98,7 +98,10 @@ class ArchiveWalkerTest {
     }
 
     private void assertReportsNothingButAWarning(final Path file) throws RatException {
-        assertThat(walker(file).getDocuments()).isEmpty();
+        ArchiveWalker underTest = walker(file);
+
+        assertThat(underTest.getDocuments()).isEmpty();
+        assertThat(underTest.getDocument().getMetaData().getDocumentType()).isEqualTo(Document.Type.UNKNOWN);
         assertThat(log.getCaptured()).contains("WARN: Unable to process").contains(file.getFileName().toString())
                 .doesNotContain(": null");
     }

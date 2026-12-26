@@ -121,7 +121,7 @@ public class ArchiveWalker extends Walker {
 
     /**
      * Retrieves the documents from the archive. A file that is damaged, is not an archive or needs a decompression
-     * library that RAT does not ship is logged as a warning.
+     * library that RAT does not ship is logged as a warning and its document type is set to unknown.
      * @return A collection of documents that pass the file filter, empty if the content of the archive cannot be read.
      * @throws RatException if the file cannot be opened.
      */
@@ -169,11 +169,13 @@ public class ArchiveWalker extends Walker {
             // a damaged archive is reported, without stopping the walk of the files around it;
             // log the exception with its type, as an EOFException may have no message
             DefaultLog.getInstance().warn(format("Unable to process %s: %s", getDocument().getName(), e));
+            getDocument().getMetaData().setDocumentType(Document.Type.UNKNOWN);
             result.clear();
         } catch (NoClassDefFoundError e) {
             // the libraries for some compression methods of zip entries, such as zstd, are optional
             DefaultLog.getInstance().warn(format("Unable to process %s: no library to decompress an entry: %s",
                     getDocument().getName(), e));
+            getDocument().getMetaData().setDocumentType(Document.Type.UNKNOWN);
             result.clear();
         }
         return result;
