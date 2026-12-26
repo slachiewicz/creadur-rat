@@ -74,7 +74,9 @@ public final class GradleOptionCollection extends UIOptionCollection<GradleOptio
             Arg.getOptions().getOptions()
                     .stream().filter(o -> Objects.isNull(o.getLongOpt()))
                     .forEach(this::unsupported);
-            unsupported(Arg.DIR).unsupported(Arg.LOG_LEVEL).unsupported(Arg.OUTPUT_FILE);
+            unsupported(Arg.DIR).unsupported(Arg.LOG_LEVEL);
+            // the plugin always writes the plain text, HTML and XML reports to its own output files
+            unsupported(Arg.OUTPUT_FILE).unsupported(Arg.OUTPUT_STYLE);
         }
     }
 }

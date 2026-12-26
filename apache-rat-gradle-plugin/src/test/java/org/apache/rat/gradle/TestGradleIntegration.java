@@ -260,7 +260,9 @@ public class TestGradleIntegration {
 
   @Test
   public void badLicenseFailsBuild() {
-    assertThat(ratOutcome(standardGradleRunner().buildAndFail())).isSameAs(TaskOutcome.FAILED);
+    var result = standardGradleRunner().buildAndFail();
+    assertThat(ratOutcome(result)).isSameAs(TaskOutcome.FAILED);
+    assertThat(result.getOutput()).contains("Counter(s) UNAPPROVED");
   }
 
   private static boolean isSuccess(TaskOutcome outcome) {

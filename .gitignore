@@ -27,6 +27,7 @@
 
 # Gradle plugin
 apache-rat-gradle-plugin/build/**
+apache-rat-gradle-plugin/src/site/markdown/gradle_options.md
 apache-rat-gradle-plugin/.idea
 apache-rat-gradle-plugin/.gradle
 # Gradle wrapper jar is downloaded and its checksum validated by apache-rat-gradle-plugin/gradle/gradlew-include.sh

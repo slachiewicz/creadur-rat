@@ -19,7 +19,7 @@
 
 # WIP instructions
 
-## Using the Gradle plugin (once RAT 1.0.0 is released)
+## Using the Gradle plugin (once it is released)
 
 1. Add the following to your `settings.gradle.kts` or `settings.gradle` file.
    ```kotlin
@@ -33,14 +33,14 @@
 2. Add the following to your `build.gradle[.kts]` file. Adopt the version to the latest release
    ```kotlin
    plugins {
-     id("org.apache.rat") version "1.0.0"
+     id("org.apache.rat") version "VERSION"
    }
    ``` 
    
    For Groovy (`build.gradle`) use:
    ```groovy
    plugins {
-     id "org.apache.rat" version "1.0.0"
+     id "org.apache.rat" version "VERSION"
    }
    ``` 
 
@@ -96,8 +96,6 @@ IntelliJ asks you to "link" the Gradle project when you open the `build.gradle.k
 
 ## TODO
 
-* Documentation
-  * On website
 * Release to Maven Central or Gradle plugin portal or both?
 * Split task into rat check + 1 or more report tasks? (likely overengineering)
   * Default output is XML, text, HTML

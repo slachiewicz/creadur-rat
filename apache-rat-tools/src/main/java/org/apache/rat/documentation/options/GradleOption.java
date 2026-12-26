@@ -49,7 +49,8 @@ public final class GradleOption extends UIOption<GradleOption> {
 
     @Override
     protected String cleanupName(final Option option) {
-        return format("<%s>", GradleOptionBuilder.createName(optionCollection.rename(option)));
+        String name = GradleOptionBuilder.createName(optionCollection.rename(option)).toString();
+        return !option.hasArgs() || name.endsWith("s") || name.endsWith("Approved") || name.endsWith("Denied") ? name : name + "s";
     }
 
     @Override
@@ -66,14 +67,7 @@ public final class GradleOption extends UIOption<GradleOption> {
     }
 
     public String getPropertyFunctionName() {
-        boolean multiple = option.hasArgs();
-        String fname = WordUtils.capitalize(getName());
-        if (multiple) {
-            if (!(fname.endsWith("s") || fname.endsWith("Approved") || fname.endsWith("Denied"))) {
-                fname = fname + "s";
-            }
-        }
-        return "get" + fname;
+        return "get" + WordUtils.capitalize(getText());
     }
 
     public String getMethodSignature(final String indent) {
@@ -208,11 +202,28 @@ public final class GradleOption extends UIOption<GradleOption> {
 
     @Override
     public String getExample() {
-        if (hasArg()) {
-            return format("<%1$s>%2$s</%1$s>", getName(), getArgName());
-        } else {
-            return format("<%s />", getName());
+        if (!option.hasArg()) {
+            return format("%s.set(true)", getText());
         }
+        Class<?> type = (Class<?>) option.getType();
+        if (type == Pair.class) {
+            return format("%s.put(ClaimStatistic.Counter.UNAPPROVED, 1)", getText());
+        }
+        String value;
+        if (isFile()) {
+            value = format("file(\"%s\")", getArgName());
+        } else if (type.isEnum()) {
+            value = format("%s.%s", type.getSimpleName(), type.getEnumConstants()[0]);
+        } else if (type == Integer.class || type == Long.class) {
+            value = "1";
+        } else {
+            value = format("\"%s\"", getArgName());
+        }
+        String method = "set";
+        if (option.hasArgs()) {
+            method = isFile() ? "from" : "add";
+        }
+        return format("%s.%s(%s)", getText(), method, value);
     }
 
     /**

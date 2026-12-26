@@ -60,6 +60,6 @@ public class GradleGeneratorTest {
     @Test
     void unsupportedOptionsAreNotGenerated() throws IOException {
         assertThat(read("GradleExample.java"))
-                .doesNotContain("getOutputFile()", "getDir()", "getLogLevel()");
+                .doesNotContain("getOutputFile()", "getOutputStyle()", "getStylesheet()", "getXml()", "getDir()", "getLogLevel()");
     }
 }
