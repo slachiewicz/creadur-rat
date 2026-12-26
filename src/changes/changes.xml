@@ -68,6 +68,9 @@ in order to be properly linked in site reports.
     </release>
     -->
     <release version="0.19-SNAPSHOT" date="xxxx-yy-zz" description="Current SNAPSHOT - release to be done">
+      <action issue="RAT-621" type="fix" dev="pottlinger" due-to="Sylwester Lachiewicz">
+        The Ant task generator can create a nested element for an option whose argument has no specific Ant type, instead of failing with an UnknownFormatConversionException.
+      </action>
       <action issue="RAT-620" type="fix" dev="pottlinger" due-to="Sylwester Lachiewicz">
         Fix or exclude the SpotBugs findings in the tools and Maven plugin modules. The Ant and Maven class generators now fail with the cause when the target directory cannot be created.
       </action>
@@ -82,6 +85,9 @@ in order to be properly linked in site reports.
       </action>
       <action issue="RAT-614" type="fix" dev="pottlinger" due-to="Sylwester Lachiewicz">
         A directory that cannot be listed, for example because it is not readable, now fails the run. Previously it was treated as empty, so its files were left unchecked without a message and runs that passed before may now fail. Excluded directories are still skipped.
+      </action>
+      <action issue="RAT-613" type="fix" dev="pottlinger" due-to="Sylwester Lachiewicz">
+        The search for ignore files such as .gitignore, started by --input-exclude-parsed-scm, no longer follows symbolic links that lead back to a directory on the path to them. Two such links in one directory kept the run from finishing.
       </action>
       <action issue="RAT-612" type="fix" dev="pottlinger" due-to="Sylwester Lachiewicz">
         A broken symbolic link listed in an --input-source file or matched by an Ant fileset no longer stops the run, which left the remaining files unchecked. It is now ignored with a warning, as in a directory walk.
@@ -260,6 +266,9 @@ in order to be properly linked in site reports.
       <action issue="RAT-527" type="add" dev="pottlinger">
         Migrate from old groovy-all to current ASF groovy in integration tests.
       </action>
+      <action issue="RAT-525" type="fix" dev="pottlinger" due-to="Sylwester Lachiewicz">
+        The deprecation messages of the Maven options useMavenDefaultExcludes, useEclipseDefaultExcludes, useIdeaDefaultExcludes and parseSCMIgnoresAsExcludes now name the options that replace them, inputExcludeStd and inputExcludeParsedScm.
+      </action>
       <action issue="RAT-517" type="add" dev="pottlinger">
         Add license headers to Markdown and AsciiDoc documents without disrupting their document metadata.
         YAML, TOML and JSON front matter stays at the beginning of both Markdown and AsciiDoc files, so site generators can still recognize it;
@@ -287,8 +296,14 @@ in order to be properly linked in site reports.
       <action issue="RAT-373" type="add" dev="pottlinger" due-to="Sylwester Lachiewicz">
         Sample files for M3U playlists and MPEG audio (mpa) are now part of the file type detection tests.
       </action>
+      <action issue="RAT-332" type="fix" dev="pottlinger" due-to="Sylwester Lachiewicz">
+        Overwriting files with --edit-license no longer fails with a NoSuchFileException when *.new files from an earlier run exist, and no longer replaces or removes those files; a uniquely named temporary file is used instead.
+      </action>
       <action issue="RAT-238" type="fix" dev="pottlinger" due-to="Sylwester Lachiewicz">
         A broken symbolic link found while walking a directory no longer stops the run, which left the remaining files unchecked while the command line could still exit successfully. Broken links, and links that lead back to a directory containing them, are now ignored with a warning.
+      </action>
+      <action issue="RAT-47, RAT-48" type="add" dev="pottlinger" due-to="Sylwester Lachiewicz">
+        Detect the reference headers of script.aculo.us and Prototype ("... is freely distributable under the terms of an MIT-style license", with the project name) as MIT, which is approved by default.
       </action>
     </release>
     <release version="0.18" date="2026-03-11" description=
